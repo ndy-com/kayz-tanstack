@@ -10,7 +10,10 @@ Consult Context7 as described in `AGENTS.md` before relying on library APIs. Reu
 ## Step 1 — Frontend First (UI, Routing & States)
 
 1. Place public pages under `src/routes/`, auth pages under `src/routes/_auth/`, and signed-in pages under `src/routes/_protected/` (protected by `_protected.tsx`'s `beforeLoad` guard).
-2. Place shared UI primitives in `src/components/ui/` (add with `npx shadcn@4.21.0 add <component>`) and feature components in `src/components/`. Reuse `cn()` and CSS tokens from `src/styles/globals.css`.
+2. **Follow Hybrid CSS + UI Library rules:**
+   - When migrating existing frontend code, preserve existing CSS (structure, colors, layout, animations, responsive rules) inside `src/styles/legacy/` (loaded in `@layer legacy` via `src/styles/legacy/index.css`) or CSS Modules (`*.module.css`). Never force-rewrite existing CSS into Tailwind/shadcn or alter existing visuals without explicit reason.
+   - Audit for selector, specificity, reset, `z-index`, and `:root` CSS variable collisions before combining migrated CSS with UI Library components; avoid duplicate styling.
+   - For **new** pages, components, and UI/UX features, prioritize Tailwind CSS v4 tokens (`src/styles/globals.css`), `cn()`, and shadcn/ui primitives in `src/components/ui/` (`npx shadcn@4.21.0 add <component>`) aligned to the existing design system.
 3. Any component may use React hooks; there is no Server/Client Component split. Keep `*.server.ts` imports completely out of browser/component code.
 4. Implement real loading, empty, error, and success states with semantic HTML, explicit labels, visible focus rings, `MotionConfig reducedMotion="user"`, and clean layout at both `390px` mobile and desktop widths.
 

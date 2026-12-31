@@ -1,0 +1,20 @@
+/*
+ * Hybrid CSS entrypoint for migrated stylesheets (loaded in `@layer legacy`).
+ *
+ * Cascade order declared in `src/styles/globals.css`:
+ *   @layer theme, base, legacy, components, utilities;
+ *
+ * How to migrate existing CSS without rewriting it into Tailwind:
+ *   1. Copy your existing CSS files into `src/styles/legacy/` (preserving structure,
+ *      colors, typography, layout, animations, and responsive media queries).
+ *   2. Import them here in their original order, for example:
+ *        @import "./variables.css";
+ *        @import "./layout.css";
+ *        @import "./pages.css";
+ *
+ * Because this file runs in `@layer legacy`:
+ *   - Migrated CSS cleanly overrides Tailwind Preflight and default base tokens (`@layer base`).
+ *   - Tailwind utilities and shadcn/ui components (`@layer utilities`) stay protected from
+ *     legacy element resets and can be composed selectively alongside migrated styles.
+ *   - For scoped component styles, Vite also supports CSS Modules (`*.module.css`) natively.
+ */

@@ -21,10 +21,11 @@ src/
     api/auth/$.ts               Better Auth HTTP catch-all handler
     api/health.ts               PostgreSQL readiness probe (GET /api/health)
   components/
-    ui/                         Owned shadcn/ui primitives (button, card, input, label)
+    ui/                         Owned shadcn/ui primitives (button, card, input, label, dialog)
     auth-form.tsx               Accessible sign-in / sign-up form with pending & error states
     brand.tsx                   Application brand link
     sign-out-button.tsx         Session sign-out control with router invalidation
+    theme-toggle.tsx            Zero-FOUC light/dark mode switcher (persisted in localStorage)
     providers.tsx               MotionConfig with reducedMotion="user"
   config/site.ts                Shared app identity and default home path
   db/
@@ -37,7 +38,9 @@ src/
     index.server.ts             Server-only PostgreSQL pool, timeouts, and checkDatabaseHealth()
   services/                     Server-only domain logic & Drizzle queries (*.service.server.ts)
   validators/                   Strict Zod schemas (.strict()) and inferred TypeScript types
-  styles/globals.css            Tailwind CSS v4 theme tokens & base styles
+  styles/
+    globals.css                 Hybrid CSS cascade order (`theme, base, legacy, components, utilities`) + Tailwind v4 tokens
+    legacy/index.css            Plug-and-play `@layer legacy` entrypoint for migrated CSS (preserved verbatim)
   lib/
     api.server.ts               withApiSession, withApiPermission, readJson (1 MiB cap), X-Request-Id, safe logging
     auth.server.ts              Better Auth server config (pg adapter, admin RBAC, trustedProxies)
@@ -45,6 +48,7 @@ src/
     session.ts                  Server functions & requireSessionMiddleware / requirePermissionMiddleware
     session.server.ts           Authoritative DB-backed session & permission checks
     env.server.ts               Strict Zod environment validation
+    http.ts                     Typed browser API client (apiFetch & ApiClientError)
     permissions.ts              Shared RBAC access-control statements & roles (server + client)
     utils.ts                    Re-exported `cn` class-merging helper
 drizzle/                        Forward-only PostgreSQL SQL migrations & Drizzle metadata

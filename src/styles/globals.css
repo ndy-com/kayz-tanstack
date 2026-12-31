@@ -1,5 +1,8 @@
+@layer theme, base, legacy, components, utilities;
+
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./legacy/index.css" layer(legacy);
 
 @custom-variant dark (&:is(.dark *));
 
@@ -30,36 +33,36 @@
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
 
-:root {
-  --radius: 0.75rem;
-  --background: #fafafa;
-  --foreground: #191919;
-  --card: #ffffff;
-  --card-foreground: #191919;
-  --primary: #bb371e;
-  --primary-foreground: #ffffff;
-  --secondary: #f0f0ef;
-  --muted: #f4f4f3;
-  --muted-foreground: #656561;
-  --border: #e4e4e1;
-  --destructive: #b91c1c;
-}
-
-.dark {
-  --background: #161616;
-  --foreground: #f5f5f4;
-  --card: #202020;
-  --card-foreground: #f5f5f4;
-  --primary: #fb846b;
-  --primary-foreground: #29100a;
-  --secondary: #2d2d2b;
-  --muted: #252525;
-  --muted-foreground: #b0b0aa;
-  --border: #3b3b37;
-  --destructive: #ff8a8a;
-}
-
 @layer base {
+  :root {
+    --radius: 0.75rem;
+    --background: #fafafa;
+    --foreground: #191919;
+    --card: #ffffff;
+    --card-foreground: #191919;
+    --primary: #bb371e;
+    --primary-foreground: #ffffff;
+    --secondary: #f0f0ef;
+    --muted: #f4f4f3;
+    --muted-foreground: #656561;
+    --border: #e4e4e1;
+    --destructive: #b91c1c;
+  }
+
+  .dark {
+    --background: #161616;
+    --foreground: #f5f5f4;
+    --card: #202020;
+    --card-foreground: #f5f5f4;
+    --primary: #fb846b;
+    --primary-foreground: #29100a;
+    --secondary: #2d2d2b;
+    --muted: #252525;
+    --muted-foreground: #b0b0aa;
+    --border: #3b3b37;
+    --destructive: #ff8a8a;
+  }
+
   * {
     @apply border-border;
   }

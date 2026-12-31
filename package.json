@@ -10,6 +10,7 @@
     "setup": "node scripts/setup.mjs",
     "predev": "node scripts/prepare.mjs",
     "dev": "vite dev",
+    "dev:ui": "STARTER_UI_ONLY=1 vite dev",
     "build": "vite build",
     "start": "node .output/server/index.mjs",
     "lint": "eslint .",

@@ -47,18 +47,19 @@ Project-scoped MCP files for Codex, Claude Code, Cursor, and VS Code are include
 - `src/lib/permissions.ts`: shared access control statement and roles (`user`, `admin`) for the Better Auth admin plugin. Imported by both server and client, so keep it free of secrets and `.server.ts` imports.
 - `src/db/schema/`, `src/db/index.server.ts`, `drizzle/`: PostgreSQL tables, shared `node-postgres` pool (with configurable `DATABASE_POOL_MAX`, timeouts, and `checkDatabaseHealth()`), and committed migrations.
 - `src/lib/api.server.ts`: `withApiSession`, `withApiPermission`, `readJson` (`1 MiB` body limit + `Content-Type` check), `ApiError`, `X-Request-Id`, `Cache-Control: private, no-store`, and structured safe error logging.
+- `src/lib/http.ts`: typed browser API client (`apiFetch`, `ApiClientError`) aligned with `api.server.ts` responses.
 - `src/services/`: server-only application logic and all domain Drizzle queries (`*.service.server.ts`).
 - `src/validators/`: strict Zod input schemas (`.strict()`) and inferred types.
-- `src/components/ui`: owned shadcn/ui primitives. Reuse them and `cn()`; add components with `npx shadcn@4.21.0 add <component>`.
-- `src/styles/globals.css`: Tailwind v4 theme tokens (`@tailwindcss/vite`). Motion imports come from `motion/react`; respect reduced motion.
+- `src/components/ui`: owned shadcn/ui primitives (`button`, `card`, `input`, `label`, `dialog`) plus `ThemeToggle` for zero-FOUC dark mode. Reuse them and `cn()`; add components with `npx shadcn@4.21.0 add <component>`.
+- `src/styles/globals.css` & `src/styles/legacy/index.css`: Hybrid CSS + UI Library architecture using `@layer theme, base, legacy, components, utilities;` (`@tailwindcss/vite`). Migrated CSS lives intact in `src/styles/legacy/` (`@layer legacy`) or `*.module.css` without being rewritten into Tailwind; new UI/UX uses Tailwind v4 tokens + shadcn/ui aligned to existing design tokens. Motion imports come from `motion/react`; respect reduced motion.
 - `vite.config.ts`: native `resolve.tsconfigPaths: true` and Nitro `routeRules` enforcing security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) and `private, no-store` on protected routes.
-- `starter.config.json` and `src/config/site.ts`: identity and common paths.
+- `starter.config.json`, `.kayz/template.json` (CLI manifest), and `src/config/site.ts`: identity, capabilities, and common paths.
 
 ## Feature workflow, security & optimization rules
 
 Follow `docs/engineering-standards.md` and `docs/backend.md`:
 
-1. **Frontend First:** Build and review UI screens, components, responsive layouts (`390px` + desktop), accessibility, and loading/empty/error states before backend wiring when migrating or starting new user-facing features.
+1. **Frontend First & Hybrid CSS:** Build and review UI screens, components, responsive layouts (`390px` + desktop), accessibility, and loading/empty/error states before backend wiring (`npm run dev:ui` allows dev-only UI preview without Docker/DB; see `docs/migration-guide.md`). Preserve migrated CSS as-is in `src/styles/legacy/` (`@layer legacy`) — never force-rewrite it into Tailwind/shadcn or change existing visuals unnecessarily; use shadcn/ui + Tailwind v4 for new UI/UX aligned with the existing design system.
 2. **Authenticate at every server boundary:** Layout guards (`_protected.tsx`) protect page navigation only. APIs must use `withApiSession(request, handler)` (returns JSON `401`). Every protected `createServerFn` is a callable HTTP endpoint and **must** attach `requireSessionMiddleware` or `requirePermissionMiddleware` from `src/lib/session.ts` directly.
 3. **Authorize separately for cross-account access:** Declare resources/actions in `src/lib/permissions.ts`, guard APIs with `withApiPermission`, pages with `hasPermissionFn` (`throw notFound()`), and server functions with `requirePermissionMiddleware`. Name cross-account service functions with an `Any` suffix. Hiding UI is never the access check.
 4. **Database & query discipline:** Use PostgreSQL `pgTable`/boolean/timestamptz and async queries. Keep each table in `src/db/schema/<table>.ts`, export from `index.ts`, use sibling imports for foreign keys, add indexes for filters/sorts, select explicit columns, avoid N+1 queries, and filter ownership by verified `userId` in SQL. Never rewrite applied migrations or use SQLite/unsafe TLS shortcuts.

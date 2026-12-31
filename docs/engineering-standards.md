@@ -12,7 +12,11 @@ Build and validate the complete user experience before wiring backend persistenc
 
 1. **Routes:** Place public pages directly under `src/routes/`, auth pages under `src/routes/_auth/`, and signed-in pages under `src/routes/_protected/`.
 2. **Components:** Keep shared UI primitives in `src/components/ui/` (via `npx shadcn@4.21.0 add <component>`) and feature components in `src/components/<feature>/`.
-3. **Design tokens & styling:** Use Tailwind CSS v4 tokens in `src/styles/globals.css` and `cn()` from `@/lib/utils` (or `cn`). Never introduce a second styling system or Tailwind v3 config.
+3. **Hybrid CSS + UI Library styling rules:**
+   - **Preserve migrated CSS:** When migrating an existing project, keep its CSS intact inside `src/styles/legacy/` (imported via `src/styles/legacy/index.css` in `@layer legacy`) or as CSS Modules (`*.module.css`). Never rewrite working migrated CSS into Tailwind or rebuild migrated screens with shadcn/ui solely because those libraries are installed.
+   - **Respect cascade layers & prevent conflicts:** `src/styles/globals.css` enforces `@layer theme, base, legacy, components, utilities;`. Audit CSS variables (`:root`/`.dark`), global resets, `@font-face`, and `z-index` before importing legacy CSS to avoid selector, specificity, or token collisions and duplicate styling.
+   - **Design consistency:** Do not alter existing migrated visuals without a clear technical or design requirement.
+   - **New UI/UX standard:** For newly built screens, components, and interactions, prioritize Tailwind CSS v4 tokens, `cn()`, and shadcn/ui primitives (`src/components/ui/`) aligned with the project's existing design system. Never introduce a second UI library or Tailwind v3 config.
 4. **Complete UI states:** Implement loading, empty, error, and success states from the start.
 5. **Accessibility & responsiveness:** Use semantic HTML (`<main>`, `<section>`, `<button>`, `<label>`), explicit form labels, visible focus rings, `MotionConfig reducedMotion="user"` (via `motion/react`), and verify no horizontal overflow at `390px` (mobile) and desktop widths.
 6. **No Server/Client split:** Every TanStack Start route renders on the server first and hydrates on the client; standard React hooks work directly in route and UI components. Never import `*.server.ts` files into client/component code.

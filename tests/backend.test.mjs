@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { databaseError, databaseUrl } from "../scripts/postgres.mjs";
+import { ApiClientError, apiFetch } from "../src/lib/http.ts";
 import { ADMIN_ROLES, DEFAULT_ROLE, roles } from "../src/lib/permissions.ts";
 
 test("RBAC default user role has no admin privileges and admin role can manage users", () => {
@@ -30,4 +31,60 @@ test("database error mapper hides raw connection strings and explains known code
     /secret:pass/,
   );
   assert.throws(() => databaseUrl("mysql://user:pass@localhost/db"));
+});
+
+test("apiFetch serializes JSON, handles 204, and maps structured API errors", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async (_input, init) => {
+      assert.equal(init?.credentials, "same-origin");
+      assert.equal(
+        new Headers(init?.headers).get("content-type"),
+        "application/json",
+      );
+      assert.equal(init?.body, JSON.stringify({ title: "Hello" }));
+      return Response.json(
+        { data: { id: "1", title: "Hello" } },
+        { status: 201 },
+      );
+    };
+    const created = await apiFetch("/api/items", {
+      method: "POST",
+      json: { title: "Hello" },
+    });
+    assert.deepEqual(created, { data: { id: "1", title: "Hello" } });
+
+    globalThis.fetch = async () => new Response(null, { status: 204 });
+    assert.equal(
+      await apiFetch("/api/items/1", { method: "DELETE" }),
+      undefined,
+    );
+
+    globalThis.fetch = async () =>
+      Response.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Check the supplied fields.",
+            details: [{ field: "title", message: "Required" }],
+          },
+        },
+        { status: 422, headers: { "X-Request-Id": "req-123" } },
+      );
+    await assert.rejects(
+      () => apiFetch("/api/items", { method: "POST", json: {} }),
+      (error) => {
+        assert.ok(error instanceof ApiClientError);
+        assert.equal(error.status, 422);
+        assert.equal(error.code, "VALIDATION_ERROR");
+        assert.equal(error.requestId, "req-123");
+        assert.deepEqual(error.details, [
+          { field: "title", message: "Required" },
+        ]);
+        return true;
+      },
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

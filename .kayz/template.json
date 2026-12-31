@@ -1,5 +1,61 @@
 {
+  "schemaVersion": 1,
   "slug": "kayz-tanstack-starter",
   "version": "0.1.0",
-  "commitSha": "09ddabf0e648aff1e171ae6ea944b8aef88045c6"
+  "commitSha": "65420c9",
+  "framework": "tanstack-start",
+  "database": "postgresql",
+  "runtime": {
+    "nodeMin": "22.12.0",
+    "nodeRecommended": "26",
+    "packageManager": "npm",
+    "dockerRequiredForLocalDb": true
+  },
+  "entrypoints": {
+    "setup": "./setup.sh",
+    "rename": "node scripts/rename.mjs",
+    "variant": "npm run create:variant --",
+    "dev": "npm run dev",
+    "devUi": "npm run dev:ui",
+    "build": "npm run build",
+    "start": "npm start",
+    "doctor": "npm run doctor"
+  },
+  "envTemplates": {
+    "development": ".env.example",
+    "staging": ".env.staging.example",
+    "production": ".env.production.example"
+  },
+  "health": {
+    "liveness": "/icon.svg",
+    "readiness": "/api/health"
+  },
+  "styles": {
+    "strategy": "hybrid-css-layers",
+    "entry": "src/styles/globals.css",
+    "legacyEntry": "src/styles/legacy/index.css",
+    "layerOrder": ["theme", "base", "legacy", "components", "utilities"]
+  },
+  "testing": {
+    "unit": "npm test",
+    "smoke": "npm run test:smoke",
+    "e2e": "npm run test:e2e",
+    "setup": "npm run test:setup"
+  },
+  "capabilities": [
+    "ssr",
+    "auth-better-auth",
+    "rbac",
+    "drizzle-postgresql",
+    "tailwind-v4",
+    "hybrid-css-layers",
+    "shadcn-ui",
+    "dark-mode",
+    "typed-api-client",
+    "frontend-only-preview",
+    "smoke-tests",
+    "playwright-e2e",
+    "docker-multistage",
+    "github-actions-cicd"
+  ]
 }

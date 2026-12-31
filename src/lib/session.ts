@@ -1,6 +1,5 @@
 import { createMiddleware, createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { getSession, hasPermission } from "@/lib/session.server";
 import type { Permissions } from "@/lib/permissions";
 
 // Server functions: the handler bodies run only on the server, so route files
@@ -12,8 +11,19 @@ function requestHeaders() {
   return getRequestHeaders() as unknown as Headers;
 }
 
-export const getSessionFn = createServerFn({ method: "GET" }).handler(() =>
-  getSession(requestHeaders()),
+// Dev-only frontend preview mode (`npm run dev:ui`). Never active in production.
+function isUiPreviewMode() {
+  return (
+    process.env.NODE_ENV !== "production" && process.env.STARTER_UI_ONLY === "1"
+  );
+}
+
+export const getSessionFn = createServerFn({ method: "GET" }).handler(
+  async () => {
+    if (isUiPreviewMode()) return null;
+    const { getSession } = await import("@/lib/session.server");
+    return getSession(requestHeaders());
+  },
 );
 
 export type Session = NonNullable<Awaited<ReturnType<typeof getSessionFn>>>;
@@ -21,6 +31,8 @@ export type Session = NonNullable<Awaited<ReturnType<typeof getSessionFn>>>;
 export const hasPermissionFn = createServerFn({ method: "GET" })
   .validator((permissions: Permissions) => permissions)
   .handler(async ({ data }) => {
+    if (isUiPreviewMode()) return false;
+    const { getSession, hasPermission } = await import("@/lib/session.server");
     const session = await getSession(requestHeaders());
     return session ? hasPermission(session.user.id, data) : false;
   });
@@ -28,6 +40,7 @@ export const hasPermissionFn = createServerFn({ method: "GET" })
 export const requireSessionMiddleware = createMiddleware({
   type: "function",
 }).server(async ({ next }) => {
+  const { getSession } = await import("@/lib/session.server");
   const session = await getSession(requestHeaders());
   if (!session) {
     throw Response.json(
@@ -42,6 +55,7 @@ export function requirePermissionMiddleware(permissions: Permissions) {
   return createMiddleware({ type: "function" })
     .middleware([requireSessionMiddleware])
     .server(async ({ next, context }) => {
+      const { hasPermission } = await import("@/lib/session.server");
       if (!(await hasPermission(context.session.user.id, permissions))) {
         throw Response.json(
           {

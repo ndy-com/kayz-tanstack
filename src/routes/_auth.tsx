@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { Brand } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { siteConfig } from "@/config/site";
 
 // Pathless layout: /sign-in and /sign-up. Signed-in visitors go to the app.
@@ -13,8 +14,9 @@ export const Route = createFileRoute("/_auth")({
 function AuthLayout() {
   return (
     <div className="min-h-svh">
-      <header className="mx-auto max-w-6xl px-6 py-6 sm:px-10">
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-6 sm:px-10">
         <Brand />
+        <ThemeToggle />
       </header>
       <main
         id="main-content"

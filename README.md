@@ -57,16 +57,17 @@ When `DATABASE_URL` is already supplied, Docker is skipped automatically and mig
 
 ## What Is Included
 
-| Layer                      | Technology & Standards                                                                                                                                                                                                                           |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Framework & Routing**    | TanStack Start (`@tanstack/react-router`), Vite 8 (native `resolve.tsconfigPaths`), Nitro 3 (`node-server` → `.output/server/index.mjs`)                                                                                                         |
-| **UI & Design System**     | React 19, Tailwind CSS v4 tokens (`src/styles/globals.css`), shadcn/ui primitives (`src/components/ui/`), Lucide icons, Motion (`reducedMotion="user"`)                                                                                          |
-| **Authentication & RBAC**  | Better Auth (database-backed sessions, `disableCookieCache: true`), `admin` RBAC plugin (`src/lib/permissions.ts`), `npm run role:set` CLI                                                                                                       |
-| **Database & ORM**         | PostgreSQL 17 (local Docker via `compose.dev.yaml`), Drizzle ORM + `node-postgres` pool (`DATABASE_POOL_MAX`, timeouts), forward-only SQL migrations                                                                                             |
-| **API & Server Security**  | `withApiSession` / `withApiPermission`, `requireSessionMiddleware` / `requirePermissionMiddleware` for `createServerFn`, `1 MiB` JSON cap (`413`), Origin/CSRF checks, `X-Request-Id`, Nitro security headers, `GET /api/health` readiness probe |
-| **Testing & Smoke Checks** | ESLint 10, TypeScript 6, Prettier 3, Node built-in unit/DB tests, read-only smoke test (`npm run test:smoke`), Playwright E2E, fresh-copy setup test                                                                                             |
-| **CI/CD & Containers**     | Multi-stage `Dockerfile` (`migrator` + non-root `runner`), parallel GitHub Actions CI (`ci.yml`), staging & production CD (`deploy.yml`)                                                                                                         |
-| **AI Editor Workflow**     | Canonical `AGENTS.md` + `agent.md` + `CLAUDE.md` + Cursor/Copilot rules, 4 project skills (`.agents/skills/`), Context7 MCP configs                                                                                                              |
+| Layer                      | Technology & Standards                                                                                                                                                                                                                                                                 |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Framework & Routing**    | TanStack Start (`@tanstack/react-router`), Vite 8 (native `resolve.tsconfigPaths`), Nitro 3 (`node-server` → `.output/server/index.mjs`)                                                                                                                                               |
+| **UI & Design System**     | React 19, Hybrid CSS (`@layer theme, base, legacy, components, utilities;` via `src/styles/globals.css` + `src/styles/legacy/index.css`), zero-FOUC dark mode (`ThemeToggle`), shadcn/ui (`button`, `card`, `input`, `label`, `dialog`), Lucide icons, Motion (`reducedMotion="user"`) |
+| **Frontend Integration**   | Typed API client (`src/lib/http.ts` → `apiFetch` / `ApiClientError`), dev-only UI preview (`npm run dev:ui` without Docker/DB), migration guide (`docs/migration-guide.md`)                                                                                                            |
+| **Authentication & RBAC**  | Better Auth (database-backed sessions, `disableCookieCache: true`), `admin` RBAC plugin (`src/lib/permissions.ts`), `npm run role:set` CLI                                                                                                                                             |
+| **Database & ORM**         | PostgreSQL 17 (local Docker via `compose.dev.yaml`), Drizzle ORM + `node-postgres` pool (`DATABASE_POOL_MAX`, timeouts), forward-only SQL migrations                                                                                                                                   |
+| **API & Server Security**  | `withApiSession` / `withApiPermission`, `requireSessionMiddleware` / `requirePermissionMiddleware` for `createServerFn`, `1 MiB` JSON cap (`413`), Origin/CSRF checks, `X-Request-Id`, Nitro security headers, `GET /api/health` readiness probe                                       |
+| **Testing & Smoke Checks** | ESLint 10, TypeScript 6, Prettier 3, Node built-in unit/DB tests, read-only smoke test (`npm run test:smoke`), Playwright E2E, fresh-copy setup test                                                                                                                                   |
+| **CI/CD & Containers**     | Multi-stage `Dockerfile` (`migrator` + non-root `runner`), parallel GitHub Actions CI (`ci.yml`), staging & production CD (`deploy.yml`)                                                                                                                                               |
+| **AI Editor Workflow**     | Canonical `AGENTS.md` + `agent.md` + `CLAUDE.md` + Cursor/Copilot rules, 4 project skills (`.agents/skills/`), Context7 MCP configs                                                                                                                                                    |
 
 ---
 
@@ -102,6 +103,7 @@ When `DATABASE_URL` is already supplied, Docker is skipped automatically and mig
 | `./setup.sh`                              | One-command prerequisite check, install, DB start, migrate, and `doctor`        |
 | `npm run setup`                           | Node entrypoint for install, prepare, migrate, and `doctor`                     |
 | `npm run dev`                             | Prepare local environment/DB (`predev`) and start Vite dev server               |
+| `npm run dev:ui`                          | Start dev-only frontend preview without Docker/DB (`STARTER_UI_ONLY=1`)         |
 | `npm run build` / `npm start`             | Build `.output/` and start the production Nitro Node server                     |
 | `npm run check`                           | Run `lint`, `typecheck`, and `npm test`                                         |
 | `npm run lint` / `npm run typecheck`      | Run ESLint 10 and strict TypeScript 6 type checking                             |
@@ -124,6 +126,7 @@ When `DATABASE_URL` is already supplied, Docker is skipped automatically and mig
 
 | Document                                                       | Contents                                                                                                  |
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [docs/migration-guide.md](docs/migration-guide.md)             | Frontend-First migration map (React SPA / Next.js → TanStack Start), `dev:ui`, and `apiFetch`             |
 | [docs/engineering-standards.md](docs/engineering-standards.md) | Phased FE-First → BE → Integration rules, security checklist, and code optimization standards             |
 | [docs/architecture.md](docs/architecture.md)                   | Directory map, request/session flow, data & env precedence, and dependency compatibility                  |
 | [docs/backend.md](docs/backend.md)                             | Layered API architecture, error contract, RBAC guide, and copy-paste feature blueprint                    |

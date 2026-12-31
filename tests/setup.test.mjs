@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -205,4 +211,30 @@ test("renameProject updates project identity across config, package files, and R
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
+});
+
+test("CLI template manifest declares valid files and entrypoints", () => {
+  const manifest = JSON.parse(
+    readFileSync(resolve(root, ".kayz/template.json"), "utf8"),
+  );
+  assert.equal(manifest.schemaVersion, 1);
+  assert.equal(manifest.framework, "tanstack-start");
+  assert.equal(manifest.database, "postgresql");
+  assert.equal(manifest.health.readiness, "/api/health");
+  for (const envFile of Object.values(manifest.envTemplates)) {
+    assert.ok(existsSync(resolve(root, envFile)), `Missing ${envFile}`);
+  }
+  assert.ok(existsSync(resolve(root, "setup.sh")));
+  assert.ok(existsSync(resolve(root, "scripts/rename.mjs")));
+  assert.ok(existsSync(resolve(root, manifest.styles.entry)));
+  assert.ok(existsSync(resolve(root, manifest.styles.legacyEntry)));
+  const globalsCss = readFileSync(resolve(root, manifest.styles.entry), "utf8");
+  assert.match(
+    globalsCss,
+    /@layer\s+theme,\s*base,\s*legacy,\s*components,\s*utilities;/,
+  );
+  assert.match(
+    globalsCss,
+    /@import\s+"\.\/legacy\/index\.css"\s+layer\(legacy\);/,
+  );
 });
