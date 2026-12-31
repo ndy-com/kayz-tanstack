@@ -1,0 +1,6 @@
+---
+description: Shared template conventions, engineering standards, and project skill entrypoint
+alwaysApply: true
+---
+
+Read `AGENTS.md` and `docs/engineering-standards.md` at the project root and follow the Frontend-First → Backend → Integration workflow, security gates, optimization standards, Context7 workflow, and verification checks (`lint`, `typecheck`, `format:check`, `test`, `build`, `test:smoke`, `test:e2e`). Open the relevant `.agents/skills/*/SKILL.md` directly.

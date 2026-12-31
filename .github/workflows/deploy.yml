@@ -1,0 +1,210 @@
+name: CD — Staging & Production Deployment
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target deployment environment
+        type: choice
+        required: true
+        default: staging
+        options:
+          - staging
+          - production
+
+permissions:
+  contents: read
+
+jobs:
+  resolve-target:
+    name: Resolve Deployment Target
+    runs-on: ubuntu-latest
+    outputs:
+      environment: ${{ steps.target.outputs.environment }}
+      image_tag: ${{ steps.target.outputs.image_tag }}
+      image_repo: ${{ steps.target.outputs.image_repo }}
+    steps:
+      - id: target
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            ENV_NAME="${{ inputs.environment }}"
+          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            ENV_NAME="production"
+          else
+            ENV_NAME="staging"
+          fi
+          SHORT_SHA="${GITHUB_SHA::12}"
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="${ENV_NAME}-${SHORT_SHA}"
+          fi
+          IMAGE_REPO="$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          echo "environment=${ENV_NAME}" >> "$GITHUB_OUTPUT"
+          echo "image_tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "image_repo=${IMAGE_REPO}" >> "$GITHUB_OUTPUT"
+
+  verify-release:
+    name: Pre-Release Quality, Security & Smoke Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:smoke
+
+  deploy-staging:
+    name: Deploy to Staging
+    needs: [resolve-target, verify-release]
+    if: needs.resolve-target.outputs.environment == 'staging'
+    environment:
+      name: staging
+      url: ${{ vars.APP_URL }}
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push migrator image (staging)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: migrator
+          push: true
+          tags: |
+            ghcr.io/${{ needs.resolve-target.outputs.image_repo }}-migrator:${{ needs.resolve-target.outputs.image_tag }}
+            ghcr.io/${{ needs.resolve-target.outputs.image_repo }}-migrator:staging
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build and push runner image (staging)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runner
+          push: true
+          tags: |
+            ghcr.io/${{ needs.resolve-target.outputs.image_repo }}:${{ needs.resolve-target.outputs.image_tag }}
+            ghcr.io/${{ needs.resolve-target.outputs.image_repo }}:staging
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Trigger staging deploy hook (optional)
+        if: vars.DEPLOY_WEBHOOK_URL != ''
+        env:
+          DEPLOY_WEBHOOK_URL: ${{ vars.DEPLOY_WEBHOOK_URL }}
+          DEPLOY_HOOK_TOKEN: ${{ secrets.DEPLOY_HOOK_TOKEN }}
+          IMAGE_TAG: ${{ needs.resolve-target.outputs.image_tag }}
+        run: |
+          if [ -n "$DEPLOY_HOOK_TOKEN" ]; then
+            curl --fail --silent --show-error -X POST \
+              -H "Authorization: Bearer ${DEPLOY_HOOK_TOKEN}" \
+              -H "Content-Type: application/json" \
+              -d "{\"environment\":\"staging\",\"tag\":\"${IMAGE_TAG}\"}" \
+              "$DEPLOY_WEBHOOK_URL"
+          else
+            curl --fail --silent --show-error -X POST "$DEPLOY_WEBHOOK_URL"
+          fi
+      - name: Run post-deploy staging smoke test
+        if: vars.APP_URL != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Execute read-only smoke checks against staging
+        if: vars.APP_URL != ''
+        env:
+          SMOKE_BASE_URL: ${{ vars.APP_URL }}
+        run: npm run test:smoke
+
+  deploy-production:
+    name: Deploy to Production
+    needs: [resolve-target, verify-release]
+    if: needs.resolve-target.outputs.environment == 'production'
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push migrator image (production)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: migrator
+          push: true
+          tags: |
+            ghcr.io/${{ needs.resolve-target.outputs.image_repo }}-migrator:${{ needs.resolve-target.outputs.image_tag }}
+            ghcr.io/${{ needs.resolve-target.outputs.image_repo }}-migrator:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build and push runner image (production)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runner
+          push: true
+          tags: |
+            ghcr.io/${{ needs.resolve-target.outputs.image_repo }}:${{ needs.resolve-target.outputs.image_tag }}
+            ghcr.io/${{ needs.resolve-target.outputs.image_repo }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Trigger production deploy hook (optional)
+        if: vars.DEPLOY_WEBHOOK_URL != ''
+        env:
+          DEPLOY_WEBHOOK_URL: ${{ vars.DEPLOY_WEBHOOK_URL }}
+          DEPLOY_HOOK_TOKEN: ${{ secrets.DEPLOY_HOOK_TOKEN }}
+          IMAGE_TAG: ${{ needs.resolve-target.outputs.image_tag }}
+        run: |
+          if [ -n "$DEPLOY_HOOK_TOKEN" ]; then
+            curl --fail --silent --show-error -X POST \
+              -H "Authorization: Bearer ${DEPLOY_HOOK_TOKEN}" \
+              -H "Content-Type: application/json" \
+              -d "{\"environment\":\"production\",\"tag\":\"${IMAGE_TAG}\"}" \
+              "$DEPLOY_WEBHOOK_URL"
+          else
+            curl --fail --silent --show-error -X POST "$DEPLOY_WEBHOOK_URL"
+          fi
+      - name: Setup Node.js for post-deploy smoke test
+        if: vars.APP_URL != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Execute read-only smoke checks against production
+        if: vars.APP_URL != ''
+        env:
+          SMOKE_BASE_URL: ${{ vars.APP_URL }}
+        run: npm run test:smoke
