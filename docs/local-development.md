@@ -31,13 +31,16 @@ What `./setup.sh` does automatically (and idempotently on repeated runs):
 
 ### Setup Script Options
 
-| Flag                   | Behavior                                                                                      |
-| ---------------------- | --------------------------------------------------------------------------------------------- |
-| `./setup.sh`           | Full idempotent setup (`npm run setup`)                                                       |
-| `./setup.sh --dry-run` | Validates prerequisites and prints planned steps without making changes                       |
-| `./setup.sh --quick`   | Skips `npm ci` when `node_modules` already exists; runs `npm run predev` and `npm run doctor` |
-| `./setup.sh --verify`  | Runs `npm run check` (lint, typecheck, unit/DB tests) immediately after setup                 |
-| `./setup.sh --help`    | Displays full usage information                                                               |
+| Flag                   | Behavior                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `./setup.sh`           | Full idempotent setup (`npm run setup`)                                                                 |
+| `--name <slug>`        | Updates project slug across `starter.config.json`, `package.json`, `package-lock.json`, and `README.md` |
+| `--title <text>`       | Sets display name in `starter.config.json` and `README.md` (defaults to title-cased `--name`)           |
+| `--description <text>` | Sets project description in `starter.config.json`                                                       |
+| `--dry-run`            | Validates prerequisites and flags, then prints planned steps without making changes                     |
+| `--quick`              | Skips `npm ci` when `node_modules` already exists; runs `npm run predev` and `npm run doctor`           |
+| `--verify`             | Runs `npm run check` (lint, typecheck, unit/DB tests) immediately after setup                           |
+| `-h`, `--help`         | Displays full usage information                                                                         |
 
 If any step fails, `./setup.sh` reports the exact failing line and exit code without deleting `.env.local` or database volumes. Fix the reported issue and re-run `./setup.sh` safely.
 

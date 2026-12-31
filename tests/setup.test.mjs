@@ -11,6 +11,7 @@ import {
   managesLocalDatabase,
   databaseUrl,
 } from "../scripts/postgres.mjs";
+import { renameProject } from "../scripts/rename.mjs";
 
 function prepare(cwd, overrides = {}) {
   const env = { ...process.env };
@@ -117,4 +118,91 @@ test("Docker management applies only to the exact generated local connection", (
     () => databaseUrl("postgresql://localhost/"),
     /PostgreSQL connection/,
   );
+});
+
+test("renameProject updates project identity across config, package files, and README", () => {
+  const cwd = mkdtempSync(resolve(tmpdir(), "starter-rename-"));
+  try {
+    writeFileSync(
+      resolve(cwd, "starter.config.json"),
+      JSON.stringify(
+        {
+          id: "tanstack-postgres",
+          name: "Base Template",
+          description: "Old description",
+          baseVersion: "0.1.0",
+        },
+        null,
+        2,
+      ) + "\n",
+    );
+    writeFileSync(
+      resolve(cwd, "package.json"),
+      JSON.stringify({ name: "base-template", version: "0.1.0" }, null, 2) +
+        "\n",
+    );
+    writeFileSync(
+      resolve(cwd, "package-lock.json"),
+      JSON.stringify(
+        {
+          name: "base-template",
+          packages: { "": { name: "base-template" } },
+        },
+        null,
+        2,
+      ) + "\n",
+    );
+    writeFileSync(resolve(cwd, "README.md"), "# Base Template\n\nBody text.\n");
+
+    // Dry run validates without mutating files.
+    const preview = renameProject({ slug: "my-saas", dryRun: true }, cwd);
+    assert.deepEqual(preview, {
+      id: "my-saas",
+      name: "My Saas",
+      description: "Old description",
+    });
+    assert.equal(
+      JSON.parse(readFileSync(resolve(cwd, "package.json"), "utf8")).name,
+      "base-template",
+    );
+
+    // Real run updates all files cleanly and idempotently.
+    renameProject(
+      {
+        slug: "my-saas",
+        title: "My SaaS",
+        description: "Customer portal.",
+      },
+      cwd,
+    );
+    assert.deepEqual(
+      JSON.parse(readFileSync(resolve(cwd, "starter.config.json"), "utf8")),
+      {
+        id: "my-saas",
+        name: "My SaaS",
+        description: "Customer portal.",
+        baseVersion: "0.1.0",
+      },
+    );
+    assert.equal(
+      JSON.parse(readFileSync(resolve(cwd, "package.json"), "utf8")).name,
+      "my-saas",
+    );
+    assert.equal(
+      JSON.parse(readFileSync(resolve(cwd, "package-lock.json"), "utf8"))
+        .packages[""].name,
+      "my-saas",
+    );
+    assert.match(
+      readFileSync(resolve(cwd, "README.md"), "utf8"),
+      /^# My SaaS\n\nBody text\.\n$/,
+    );
+
+    assert.throws(
+      () => renameProject({ slug: "Invalid Slug" }, cwd),
+      /Invalid --name slug/,
+    );
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 });

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # One-command, idempotent local setup for this TanStack Start + PostgreSQL template.
-# Validates prerequisites, preserves existing .env.local and Docker volumes,
-# installs pinned dependencies, prepares PostgreSQL, applies migrations, and runs doctor.
+# Validates prerequisites, optionally renames project metadata, preserves existing
+# .env.local and Docker volumes, installs pinned dependencies, prepares PostgreSQL,
+# applies migrations, and runs doctor.
 set -euo pipefail
 IFS=$'\n\t'
 
@@ -47,28 +48,67 @@ Usage: ./setup.sh [options]
 
 One-command idempotent setup for local development:
   1. Validates Node.js (>= 22.12), npm, project files, and Docker/PostgreSQL availability
-  2. Installs pinned dependencies (`npm ci`) unless `--quick` is used
-  3. Generates missing secrets in `.env.local` (preserves existing values)
-  4. Starts local PostgreSQL 17 via Docker Compose (skipped when external DATABASE_URL is set)
-  5. Applies committed Drizzle migrations and runs `npm run doctor`
+  2. Optionally renames project identity (--name, --title, --description)
+  3. Installs pinned dependencies (`npm ci`) unless `--quick` is used
+  4. Generates missing secrets in `.env.local` (preserves existing values)
+  5. Starts local PostgreSQL 17 via Docker Compose (skipped when external DATABASE_URL is set)
+  6. Applies committed Drizzle migrations and runs `npm run doctor`
 
 Options:
-  --dry-run    Check prerequisites and print planned commands without making changes
-  --quick      Skip `npm ci` when node_modules already exists (runs predev + doctor)
-  --verify     Run `npm run check` (lint, typecheck, unit tests) after setup completes
-  -h, --help   Show this help message
+  --name <slug>          Set project slug (updates starter.config.json, package.json, package-lock.json, README.md)
+  --title <text>         Set display name in starter.config.json and README.md (defaults to title-cased --name)
+  --description <text>   Set project description in starter.config.json
+  --dry-run              Check prerequisites and print planned commands without making changes
+  --quick                Skip `npm ci` when node_modules already exists (runs predev + doctor)
+  --verify               Run `npm run check` (lint, typecheck, unit tests) after setup completes
+  -h, --help             Show this help message
 EOF
 }
 
 dry_run=0
 quick=0
 verify=0
+project_name=""
+project_title=""
+project_description=""
+
+require_value() {
+  local flag="$1"
+  local count="$2"
+  if [ "$count" -lt 2 ]; then
+    fail "Option ${flag} requires a value (run ./setup.sh --help for usage)."
+  fi
+}
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
     -h|--help)
       usage
       exit 0
+      ;;
+    --name)
+      require_value "$1" "$#"
+      project_name="$2"
+      shift
+      ;;
+    --name=*)
+      project_name="${1#*=}"
+      ;;
+    --title)
+      require_value "$1" "$#"
+      project_title="$2"
+      shift
+      ;;
+    --title=*)
+      project_title="${1#*=}"
+      ;;
+    --description)
+      require_value "$1" "$#"
+      project_description="$2"
+      shift
+      ;;
+    --description=*)
+      project_description="${1#*=}"
       ;;
     --dry-run)
       dry_run=1
@@ -102,7 +142,23 @@ node -e 'const [major, minor] = process.versions.node.split(".").map(Number); pr
   || fail "Node.js 22.12+ is required (found ${node_version})."
 ok "Node.js ${node_version} and npm $(npm --version) detected."
 
-# 3. Detect whether an external DATABASE_URL is already configured
+# 3. Validate optional rename arguments early
+rename_args=()
+if [ -n "$project_name" ]; then
+  rename_args+=(--name "$project_name")
+fi
+if [ -n "$project_title" ]; then
+  rename_args+=(--title "$project_title")
+fi
+if [ -n "$project_description" ]; then
+  rename_args+=(--description "$project_description")
+fi
+
+if [ "${#rename_args[@]}" -gt 0 ]; then
+  node scripts/rename.mjs "${rename_args[@]}" --dry-run
+fi
+
+# 4. Detect whether an external DATABASE_URL is already configured
 has_external_db=0
 if [ -n "${DATABASE_URL:-}" ]; then
   has_external_db=1
@@ -117,7 +173,7 @@ if [ -f .env.local ]; then
   info "Existing .env.local detected — existing credentials and settings will be preserved."
 fi
 
-# 4. Validate Docker Compose v2 when managing local PostgreSQL
+# 5. Validate Docker Compose v2 when managing local PostgreSQL
 if [ "$has_external_db" -eq 1 ]; then
   ok "External DATABASE_URL detected; local Docker PostgreSQL is not required."
 else
@@ -145,8 +201,12 @@ if [ -f Dockerfile ]; then
   info "Production container build available: Dockerfile (targets: runner, migrator)"
 fi
 
-# 5. Build execution plan
+# 6. Build execution plan
 steps=()
+if [ "${#rename_args[@]}" -gt 0 ]; then
+  steps+=("rename")
+fi
+
 if [ "$quick" -eq 1 ] && [ -d node_modules ]; then
   steps+=("npm run predev" "npm run doctor")
 else
@@ -163,19 +223,40 @@ fi
 if [ "$dry_run" -eq 1 ]; then
   info "Dry run — no files, packages, or containers were modified."
   for step in "${steps[@]}"; do
-    printf '  Would run: %s\n' "$step"
+    if [ "$step" = "rename" ]; then
+      printf '  Would run: node scripts/rename.mjs'
+      printf ' %q' "${rename_args[@]}"
+      printf '\n'
+    else
+      printf '  Would run: %s\n' "$step"
+    fi
   done
   exit 0
 fi
 
-# 6. Execute planned setup steps
+# 7. Execute planned setup steps
 for step in "${steps[@]}"; do
-  info "Running: $step"
   case "$step" in
-    "npm run setup")  npm run setup ;;
-    "npm run predev") npm run predev ;;
-    "npm run doctor") npm run doctor ;;
-    "npm run check")  npm run check ;;
+    "rename")
+      info "Updating project metadata..."
+      node scripts/rename.mjs "${rename_args[@]}"
+      ;;
+    "npm run setup")
+      info "Running: npm run setup"
+      npm run setup
+      ;;
+    "npm run predev")
+      info "Running: npm run predev"
+      npm run predev
+      ;;
+    "npm run doctor")
+      info "Running: npm run doctor"
+      npm run doctor
+      ;;
+    "npm run check")
+      info "Running: npm run check"
+      npm run check
+      ;;
   esac
 done
 

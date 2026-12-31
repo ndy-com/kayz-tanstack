@@ -19,12 +19,26 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). Unauthenticated visitors are redirected to `/sign-in`, where you can create your first account and land on `/app`.
 
-`./setup.sh` is **idempotent and safe to re-run**: it validates Node.js, npm, and Docker, installs pinned dependencies (`npm ci`), generates missing private secrets in ignored `.env.local`, starts an isolated PostgreSQL 17 container on a free loopback port, applies Drizzle migrations, and runs `npm run doctor`. Existing `.env.local` values and database volumes are always preserved.
+`./setup.sh` is **idempotent and safe to re-run**: it validates Node.js, npm, and Docker, optionally renames project metadata, installs pinned dependencies (`npm ci`), generates missing private secrets in ignored `.env.local`, starts an isolated PostgreSQL 17 container on a free loopback port, applies Drizzle migrations, and runs `npm run doctor`. Existing `.env.local` values and database volumes are always preserved.
+
+#### `./setup.sh` Flags
+
+| Flag                   | Description                                                                                                                                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--name <slug>`        | Sets project slug (lowercase letters, digits, hyphens) across `starter.config.json`, `package.json`, `package-lock.json`, and `README.md` (auto-derives display title if `--title` is omitted) |
+| `--title <text>`       | Sets display name in `starter.config.json` (used by page titles & Brand UI) and the `README.md` heading                                                                                        |
+| `--description <text>` | Sets project description in `starter.config.json` (used by HTML meta description)                                                                                                              |
+| `--dry-run`            | Validates prerequisites and flags, then prints planned steps without modifying any files or containers                                                                                         |
+| `--quick`              | Skips `npm ci` when `node_modules` already exists and runs `npm run predev` + `npm run doctor`                                                                                                 |
+| `--verify`             | Runs `npm run check` (`lint`, `typecheck`, `npm test`) automatically after setup completes                                                                                                     |
+| `-h`, `--help`         | Prints full usage instructions and exits                                                                                                                                                       |
+
+Examples:
 
 ```sh
-./setup.sh --dry-run   # Inspect prerequisites and planned steps without modifying anything
-./setup.sh --quick     # Skip npm ci when node_modules already exists (predev + doctor)
-./setup.sh --verify    # Run lint, typecheck, and unit/DB tests immediately after setup
+./setup.sh --name my-saas --title "My SaaS" --description "Customer portal"
+./setup.sh --dry-run
+./setup.sh --quick --verify
 ```
 
 ### Using an external PostgreSQL database
