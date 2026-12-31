@@ -75,6 +75,7 @@ await check("Project instructions, standards, and skills", () => {
     "docs/testing.md",
     ".agents/skills/dev-database/SKILL.md",
     ".agents/skills/build-feature/SKILL.md",
+    ".agents/skills/migrate-project/SKILL.md",
     ".agents/skills/create-variant/SKILL.md",
     ".agents/skills/starter-setup/SKILL.md",
   ]) {

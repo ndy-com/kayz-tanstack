@@ -1,6 +1,6 @@
 # AI Editor Workflow & Context7 Setup
 
-This repository works independently of any specific AI editor. Its AI integration consists of shared engineering instructions (`AGENTS.md`, `docs/engineering-standards.md`), four reusable project skills (`.agents/skills/`), and zero-secret Context7 MCP configurations across four major editors.
+This repository works independently of any specific AI editor. Its AI integration consists of shared engineering instructions (`AGENTS.md`, `docs/engineering-standards.md`), five reusable project skills (`.agents/skills/`), and zero-secret Context7 MCP configurations across four major editors.
 
 ---
 
@@ -16,9 +16,10 @@ This repository works independently of any specific AI editor. Its AI integratio
 ### Included Project Skills
 
 1. **`.agents/skills/starter-setup/SKILL.md`** — Automatic first-run setup (`./setup.sh` / `npm run setup`, `predev`, `doctor`, dev preview)
-2. **`.agents/skills/dev-database/SKILL.md`** — Safe local PostgreSQL container lifecycle & troubleshooting
-3. **`.agents/skills/build-feature/SKILL.md`** — End-to-end **Frontend-First → Backend → Integration → Security, Optimization & Testing** playbook
-4. **`.agents/skills/create-variant/SKILL.md`** — Safe derivative scaffolding via `npm run create:variant`
+2. **`.agents/skills/migrate-project/SKILL.md`** — Staged project migration (Stages 0–6: Audit → Identity/Preview → Hybrid CSS → FE Routes/Components → Review Gate → Backend/DB → Full Tests)
+3. **`.agents/skills/dev-database/SKILL.md`** — Safe local PostgreSQL container lifecycle & troubleshooting
+4. **`.agents/skills/build-feature/SKILL.md`** — End-to-end **Frontend-First → Backend → Integration → Security, Optimization & Testing** playbook
+5. **`.agents/skills/create-variant/SKILL.md`** — Safe derivative scaffolding via `npm run create:variant`
 
 ---
 

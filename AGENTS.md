@@ -14,12 +14,25 @@ A request to build or run an app includes preparing its local development enviro
 
 Use the relevant skill below. Clients without skill discovery should open its file directly. `agent.md` is an alternate entrypoint to these canonical instructions.
 
-| Task                                                   | Project skill                            |
-| ------------------------------------------------------ | ---------------------------------------- |
-| First app prompt or setup problem                      | `.agents/skills/starter-setup/SKILL.md`  |
-| Start, inspect, stop, or troubleshoot the dev database | `.agents/skills/dev-database/SKILL.md`   |
-| Build a feature (FE-First, BE, Integration, Tests)     | `.agents/skills/build-feature/SKILL.md`  |
-| Create a dashboard/chatbot/other derivative            | `.agents/skills/create-variant/SKILL.md` |
+| Task                                                   | Project skill                             |
+| ------------------------------------------------------ | ----------------------------------------- |
+| First app prompt or setup problem                      | `.agents/skills/starter-setup/SKILL.md`   |
+| Migrate an existing project (staged FE-First → BE)     | `.agents/skills/migrate-project/SKILL.md` |
+| Start, inspect, stop, or troubleshoot the dev database | `.agents/skills/dev-database/SKILL.md`    |
+| Build a feature (FE-First, BE, Integration, Tests)     | `.agents/skills/build-feature/SKILL.md`   |
+| Create a dashboard/chatbot/other derivative            | `.agents/skills/create-variant/SKILL.md`  |
+
+## Project migration workflow (staged)
+
+When the user asks to migrate an existing project (React SPA, Vite, CRA, Next.js, or HTML/CSS), open `.agents/skills/migrate-project/SKILL.md` and `docs/migration-guide.md`, then execute these stages in order:
+
+0. **Discovery & compatibility audit (read-only):** Map source routes, components, hooks, dependencies, CSS (`:root` variables, resets, `@font-face`, animations, `z-index`), env vars, and backend/DB usage. Present a concise migration map and flag conflicts before editing.
+1. **Identity & preview setup:** Optionally rename via `./setup.sh --name <slug> --title "<Title>" --description "<Desc>" --dry-run`. Use `npm run dev:ui` for database-free Frontend-First preview; use `./setup.sh --quick` or `npm run predev && npm run doctor` when DB/auth is needed.
+2. **Hybrid CSS & assets (zero forced rewrite):** Copy assets to `public/`. Copy existing CSS verbatim into `src/styles/legacy/` imported via `src/styles/legacy/index.css` (`@layer legacy`), or keep `*.module.css`. Never rewrite working CSS into Tailwind/shadcn just because those libraries exist; use Tailwind v4 + shadcn/ui for **new** UI/UX aligned with existing tokens.
+3. **Components, hooks & routes (Frontend-First):** Move UI into `src/components/`, hooks into `src/hooks/`, and routes into `src/routes/` (landing → `index.tsx`, public → `src/routes/`, auth → `_auth/`, signed-in → `_protected/`). Strip `"use client"`, use `@/*`, translate router/env primitives (`Link`, `useNavigate`, `Route.useParams()`, `head()`, `NEXT_PUBLIC_*` → `import.meta.env.VITE_*`).
+4. **Frontend review gate:** Run `npm run lint`, `npm run typecheck`, and `npm run build`. Verify `390px` + desktop layout, visual parity, states, and zero console/hydration errors. Pause for user review before Stage 5 unless full end-to-end migration was requested in one pass.
+5. **Backend, database & auth integration:** Add Drizzle tables (`src/db/schema/`), generate/inspect/apply migrations, create `.strict()` Zod validators (`src/validators/`), server-only services (`src/services/*.service.server.ts`), thin API routes (`withApiSession`/`withApiPermission`, `readJson`), guarded `createServerFn` middlewares, and wire frontend fetches via `apiFetch`/`ApiClientError` (`src/lib/http.ts`).
+6. **Multi-layer testing & self-improvement:** Add unit (`tests/`) and E2E (`e2e/`) tests, run the full verification gate below, and persist any durable migration lesson per the Self-Improvement Loop.
 
 ## Development, staging & production environments
 
@@ -64,6 +77,23 @@ Follow `docs/engineering-standards.md` and `docs/backend.md`:
 3. **Authorize separately for cross-account access:** Declare resources/actions in `src/lib/permissions.ts`, guard APIs with `withApiPermission`, pages with `hasPermissionFn` (`throw notFound()`), and server functions with `requirePermissionMiddleware`. Name cross-account service functions with an `Any` suffix. Hiding UI is never the access check.
 4. **Database & query discipline:** Use PostgreSQL `pgTable`/boolean/timestamptz and async queries. Keep each table in `src/db/schema/<table>.ts`, export from `index.ts`, use sibling imports for foreign keys, add indexes for filters/sorts, select explicit columns, avoid N+1 queries, and filter ownership by verified `userId` in SQL. Never rewrite applied migrations or use SQLite/unsafe TLS shortcuts.
 5. **Thin API routes & strict validation:** Validate bodies, IDs, and bounded pagination with `.strict()` Zod schemas before service calls. Require configured `Origin` and reject `Sec-Fetch-Site: cross-site` on all cookie-authenticated mutations. Keep SQL inside `src/services/*.service.server.ts`.
+
+## Self-improvement & quality loop
+
+- **Root-cause learning:** After any user correction, repeated failure, version quirk, CSS/migration clash, or missed check, diagnose the root cause (never patch symptoms blindly), fix it, and add a regression test when behavior is testable.
+- **Persist durable lessons in the right file (anti-bloat):** Update the single authoritative location rather than bloating `AGENTS.md`:
+  - Coding, security, or optimization rules → `docs/engineering-standards.md`
+  - Migration gotchas or framework mappings → `docs/migration-guide.md` or `.agents/skills/migrate-project/SKILL.md`
+  - Backend/API/RBAC patterns → `docs/backend.md`
+  - Test gaps or smoke-check updates → `docs/testing.md`
+  - Invariant repo-wide rules → `AGENTS.md`
+    Refine or replace outdated lines instead of appending duplicates. Never record secrets or one-off transient errors.
+- **Pre-handoff self-review gate:** Before claiming completion, audit the diff against:
+  1. Auth/RBAC on every API route & `createServerFn` plus clean `.server.ts` boundaries.
+  2. Hybrid CSS preservation & visual consistency (no forced rewrites of migrated CSS).
+  3. SQL/query/bundle optimization (explicit projections, indexes, no N+1, bounded pagination).
+  4. Documentation, skill, and `scripts/doctor.mjs` sync if commands, paths, or env vars changed.
+  5. Fresh verification command evidence from this session.
 
 ## Verify and hand off
 

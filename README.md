@@ -67,7 +67,7 @@ When `DATABASE_URL` is already supplied, Docker is skipped automatically and mig
 | **API & Server Security**  | `withApiSession` / `withApiPermission`, `requireSessionMiddleware` / `requirePermissionMiddleware` for `createServerFn`, `1 MiB` JSON cap (`413`), Origin/CSRF checks, `X-Request-Id`, Nitro security headers, `GET /api/health` readiness probe                                       |
 | **Testing & Smoke Checks** | ESLint 10, TypeScript 6, Prettier 3, Node built-in unit/DB tests, read-only smoke test (`npm run test:smoke`), Playwright E2E, fresh-copy setup test                                                                                                                                   |
 | **CI/CD & Containers**     | Multi-stage `Dockerfile` (`migrator` + non-root `runner`), parallel GitHub Actions CI (`ci.yml`), staging & production CD (`deploy.yml`)                                                                                                                                               |
-| **AI Editor Workflow**     | Canonical `AGENTS.md` + `agent.md` + `CLAUDE.md` + Cursor/Copilot rules, 4 project skills (`.agents/skills/`), Context7 MCP configs                                                                                                                                                    |
+| **AI Editor Workflow**     | Canonical `AGENTS.md` + `agent.md` + `CLAUDE.md` + Cursor/Copilot rules, 5 project skills (`.agents/skills/`), Context7 MCP configs                                                                                                                                                    |
 
 ---
 
