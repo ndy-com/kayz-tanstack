@@ -1,4 +1,4 @@
-# TanStack Start + PostgreSQL Production Template
+# Devly App
 
 A clean, production-hardened full-stack template built with **TanStack Start (Vite 8 + Nitro 3), React 19, TypeScript 6, Drizzle ORM, PostgreSQL 17, Better Auth (RBAC), Tailwind CSS v4, shadcn/ui, and Motion**.
 

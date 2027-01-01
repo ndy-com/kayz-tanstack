@@ -1,6 +1,6 @@
 {
-  "id": "tanstack-postgres",
-  "name": "Base TanStack Postgres",
+  "id": "devly-app",
+  "name": "Devly App",
   "description": "An AI-friendly foundation with TanStack Start, Drizzle and PostgreSQL.",
   "baseVersion": "0.1.0",
   "framework": "tanstack-start",
